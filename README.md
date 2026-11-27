@@ -8,20 +8,30 @@
   - `查查 <玩家名>`：回复 Markdown 战绩总览（泰坦使用时长、近期表现、平均命均）
   - `ttdm <玩家名>` / `att <玩家名>`：Java2D 本地渲染最近一局 TDM / ATT 对局战绩卡 PNG
   - `<泰坦中文>排行榜`（军团 / 浪人 / 北极星 / 烈焰 / 强力 / 帝王 / 离子，支持繁体别名）：展示站点榜单图与跳转按钮
+  <img width="522" height="864" alt="image" src="https://github.com/user-attachments/assets/69996f72-62e4-4c41-8006-fe1091698037" />
+
 - **GitHub 仓库链接渲染**
   - 消息含 `https://github.com/<owner>/<repo>` 或 `https://github.com/<owner>`：本地渲染高分辨率仓库卡片 PNG（全卡片统一使用 `raw.ttf` 腾讯体 W7 与矢量图标），按北京时间自动切换白天白色（`06:00–17:59`）与夜间深色（`18:00–05:59`）主题
   - 若访问 `https://github.com/<owner>` 且其特殊个人仓库 `<owner>/<owner>` 不存在，卡片主体会展示特大灰色加粗提示「用户是个萌萌哒还没准备这个仓库呢」；顶部均预留手机看图安全留白区，正常仓库展示项目名、按高度自适应截断的副标题、加粗所有者名称、右侧堆积 Contributors 头像、Stars/Issues、最近 Commit 与 Actions 工作流状态，并在下方完整渲染 README（无高度截断限制，支持 `<picture>` 明暗双图、矢量 SVG、WebP/PNG/JPEG/GIF、右浮动图文混排与行内代码标签），适配归档、Fork、空仓库、关闭 Issues、大型仓库等特殊情况
+  <img width="1760" height="1500" alt="8791e4c9407b08607ce5016666c32642" src="https://github.com/user-attachments/assets/12eb9597-be52-4215-a721-ae9f4206dd06" />
+  > 为保证阅读 图片已截断
+
 - **B 站链接解析**（见 [BilibiliRelated/README.md](src/main/java/com/kami/qqbot/BilibiliRelated/README.md)）
   - 消息含 `b23.tv/...`、`bilibili.com/video/BV...|av...` 或 `bilibili.com/bangumi/play/ep...|ss...`：解析视频/番剧封面、标题、UP/出品与统计，并附带“直接观看”按钮
   - 消息含 `https://space.bilibili.com/<UID>`：解析头像、昵称、粉丝数、投稿数与最新公开动态链接
+  <img width="531" height="637" alt="image" src="https://github.com/user-attachments/assets/1cec730a-4b0c-47bc-b1cf-1f3712ce6c5e" />
+
 - **QQ 图片 SynthID 水印检测**（可选，需配置 OpenAI Key）
   - 收到 PNG/JPEG/WebP/GIF 图片附件后异步下载并调用 OpenAI Content Provenance API（`POST /v1/content_provenance_checks`）
   - 仅在 `type=synthid` 且 `outcome=detected` 时回复 `检测到SynthID水印⚠️`；不会阻断同一条消息附带的文本指令
+  <img width="615" height="509" alt="image" src="https://github.com/user-attachments/assets/cb4f35c3-5ba7-407f-ac08-13c14d7d2550" />
+
 - **基础指令**
   - `报时`：回复北京时间（UTC+8）与 Unix 时间戳
   - `logo`：发送配置中的 `logoUrl` 图片
   - `官网`：常用站点导航卡片
   - `命令大全` / `命令` / `帮助` / `help`：查看功能列表
+  <img width="614" height="225" alt="image" src="https://github.com/user-attachments/assets/242ff49c-bb99-4a80-b889-e232f2c25d19" />
 
 ## 环境要求
 
