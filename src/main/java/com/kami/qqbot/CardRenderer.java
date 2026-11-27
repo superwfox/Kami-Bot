@@ -136,7 +136,7 @@ public final class CardRenderer {
         }
     }
 
-    private static Font font(int style, float size) {
+    public static Font font(int style, float size) {
         return baseFont != null ? baseFont.deriveFont(style, size)
                 : new Font("Microsoft YaHei", style, Math.round(size));
     }

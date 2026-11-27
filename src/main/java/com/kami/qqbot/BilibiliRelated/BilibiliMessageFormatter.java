@@ -6,13 +6,16 @@ public final class BilibiliMessageFormatter {
 
     public static String markdown(BilibiliVideo video) {
         String imageUrl = video.coverUrl().replace("(", "%28").replace(")", "%29");
+        String uploaderLine = video.uploaderId() > 0
+                ? "> UP : [" + escapeInline(video.uploaderName()) + "](https://space.bilibili.com/"
+                        + video.uploaderId() + ")\n\n"
+                : "> 出品 : " + escapeInline(video.uploaderName()) + "\n\n";
         return "![视频封面 #" + video.coverWidth() + "px #" + video.coverHeight() + "px](" + imageUrl + ")\n\n"
                 + "## " + escapeInline(video.title()) + "\n"
-                + "> UP : [" + escapeInline(video.uploaderName()) + "](https://space.bilibili.com/"
-                + video.uploaderId() + ")\n\n"
+                + uploaderLine
                 + "## 赞：" + CompactNumberFormatter.format(video.likes())
                 + " 评论：" + CompactNumberFormatter.format(video.comments())
-                + " 收藏：" + CompactNumberFormatter.format(video.favorites())
+                + "\n## 收藏：" + CompactNumberFormatter.format(video.favorites())
                 + " 分享：" + CompactNumberFormatter.format(video.shares());
     }
 

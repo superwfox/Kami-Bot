@@ -7,6 +7,9 @@ import com.kami.qqbot.BilibiliRelated.BilibiliApi;
 import com.kami.qqbot.BilibiliRelated.BilibiliMessageFormatter;
 import com.kami.qqbot.BilibiliRelated.BilibiliProfile;
 import com.kami.qqbot.BilibiliRelated.BilibiliVideo;
+import com.kami.qqbot.GitHubRelated.GitHubApi;
+import com.kami.qqbot.GitHubRelated.GitHubCardRenderer;
+import com.kami.qqbot.SynthIdRelated.SynthIdHandler;
 
 import java.io.IOException;
 import java.time.ZoneOffset;
@@ -23,8 +26,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   ttdm &lt;玩家名&gt;   -> 最近一局 TDM 对局卡
  *   att &lt;玩家名&gt;    -> 最近一局 ATT 对局卡
  *   &lt;泰坦中文&gt;排行榜 -> 该泰坦命均/时长榜
- *   含 https://b23.tv/ -> B 站视频封面、标题、UP 和统计
+ *   含 https://b23.tv/、bilibili.com/video/ 或 bangumi/play/ -> B 站视频/番剧封面、标题、UP 和统计
  *   含 https://space.bilibili.com/ -> 头像、昵称、粉丝、投稿视频数和最新动态链接
+ *   含 https://github.com/owner/repo -> GitHub 仓库卡片（昼夜模式、贡献者、Stars/Issues、Commit/Actions）
  * 群消息会 @ 发送者（单聊不 @）。
  */
 public class MessageHandler {
@@ -34,14 +38,39 @@ public class MessageHandler {
     private final QQApi api;
     private final Config config;
     private final TTDMApi ttdm;
-    private final BilibiliApi bilibili = new BilibiliApi();
+    private final BilibiliApi bilibili;
+    private final GitHubApi github;
     /** msg_seq 在同一 msg_id 下需唯一，这里用全局自增保证唯一。 */
-    private final AtomicInteger seqGen = new AtomicInteger(1);
+    private final AtomicInteger seqGen;
+    private final SynthIdHandler synthId;
 
     public MessageHandler(QQApi api, Config config) {
+        this(api, config, new TTDMApi(config), new AtomicInteger(1));
+    }
+
+    MessageHandler(QQApi api, Config config, TTDMApi ttdm, AtomicInteger seqGen) {
+        this(api, config, ttdm, seqGen, new SynthIdHandler(config.openaiApiKey, api, seqGen),
+                new GitHubApi(config.githubToken), new BilibiliApi());
+    }
+
+    MessageHandler(QQApi api, Config config, TTDMApi ttdm, AtomicInteger seqGen, SynthIdHandler synthId) {
+        this(api, config, ttdm, seqGen, synthId, new GitHubApi(config.githubToken), new BilibiliApi());
+    }
+
+    MessageHandler(QQApi api, Config config, TTDMApi ttdm, AtomicInteger seqGen,
+                   SynthIdHandler synthId, GitHubApi github) {
+        this(api, config, ttdm, seqGen, synthId, github, new BilibiliApi());
+    }
+
+    MessageHandler(QQApi api, Config config, TTDMApi ttdm, AtomicInteger seqGen,
+                   SynthIdHandler synthId, GitHubApi github, BilibiliApi bilibili) {
         this.api = api;
         this.config = config;
-        this.ttdm = new TTDMApi(config);
+        this.ttdm = ttdm;
+        this.bilibili = bilibili;
+        this.seqGen = seqGen;
+        this.synthId = synthId;
+        this.github = github;
         CardRenderer.loadFont(config.assetDir);
     }
 
@@ -94,12 +123,21 @@ public class MessageHandler {
         String msgId = d.get("id").getAsString();
         System.out.println("[MSG] " + source + " content=[" + content + "]");
 
-        if (content.contains("https://b23.tv/")) {
+        // 图片检测异步在后台运行，不阻断同一条消息附带的文本指令。
+        synthId.handle(d, messagesPath, msgId);
+        if (content.isEmpty()) return;
+
+        if (BilibiliApi.containsVideoLink(content)) {
             replyBilibili(messagesPath, atOpenid, msgId, content);
             return;
         }
-        if (content.contains("https://space.bilibili.com/")) {
+        if (BilibiliApi.containsProfileLink(content)) {
             replyBilibiliProfile(messagesPath, atOpenid, msgId, content);
+            return;
+        }
+        GitHubApi.RepoRef ghRef = GitHubApi.extractRepoRef(content);
+        if (ghRef != null) {
+            replyGitHubRepo(messagesPath, filesPath, atOpenid, msgId, ghRef);
             return;
         }
 
@@ -203,6 +241,29 @@ public class MessageHandler {
             api.sendMarkdown(messagesPath, markdown, null, msgId, seqGen.getAndIncrement());
         } catch (Exception e) {
             fail(messagesPath, atOpenid, msgId, "主页解析消息发送失败", e);
+        }
+    }
+
+    /** 解析 GitHub 仓库链接并渲染昼夜主题卡片图发送。 */
+    private void replyGitHubRepo(String messagesPath, String filesPath, String atOpenid, String msgId,
+                                 GitHubApi.RepoRef ref) {
+        GitHubApi.FetchResult result;
+        try {
+            result = github.fetch(ref);
+        } catch (IOException e) {
+            System.err.println("[GitHub] 解析失败: " + e.getMessage());
+            trySendError(messagesPath, atOpenid, msgId, e.getMessage());
+            return;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println("[GitHub] 仓库解析已中断");
+            return;
+        }
+        try {
+            byte[] png = GitHubCardRenderer.render(config, result.repo(), result.avatars(), result.media());
+            sendImage(messagesPath, filesPath, png, atOpenid, msgId);
+        } catch (Exception e) {
+            fail(messagesPath, atOpenid, msgId, "GitHub 仓库卡片发送失败", e);
         }
     }
 
@@ -390,8 +451,10 @@ public class MessageHandler {
                 + "- `ttdm 玩家名` — 最近一局 TDM 对局\n"
                 + "- `att 玩家名` — 最近一局 ATT 对局\n"
                 + "- `官网` — 常用站点导航\n"
-                + "- 分享 B 站视频短链接（`https://b23.tv/`）— 封面、标题、UP 与统计\n"
+                + "- 发送图片 — 检测到 SynthID 水印时自动提醒\n"
+                + "- 分享 B 站视频/番剧链接（`b23.tv/...` / `bilibili.com/video/...` / `bangumi/play/...`）— 封面、标题、UP 与统计\n"
                 + "- 分享 B 站主页链接（`https://space.bilibili.com/UID`）— 头像、粉丝、上传视频与最新动态\n"
+                + "- 分享 GitHub 仓库/主页链接（`https://github.com/owner[/repo]`）— 昼夜自适应仓库信息卡片\n"
                 + "- `泰坦排行榜` — 该泰坦命均 & 时长榜（「泰坦」替换为下列之一）：\n"
                 + "  - 军团\n"
                 + "  - 浪人\n"

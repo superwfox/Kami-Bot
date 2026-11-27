@@ -16,6 +16,10 @@ public class Config {
     public String clientSecret;
     public boolean sandbox;
     public String logoUrl;
+    /** 仅用于图片 SynthID 检测；环境变量 OPENAI_API_KEY 优先。 */
+    public String openaiApiKey;
+    /** 可选 GitHub Token（提升仓库 API 速率限制）；环境变量 GITHUB_TOKEN 优先。 */
+    public String githubToken;
 
     /** TTDM 数据查询接口域名（战绩/榜单）。 */
     public String ttdmApiBase;
@@ -25,15 +29,25 @@ public class Config {
     public int renderScale;
 
     public static Config load(String path) throws Exception {
+        Path configPath = Path.of(path);
+        if (!Files.isReadable(configPath)) {
+            throw new IllegalStateException("未找到或无法读取配置文件: " + configPath.toAbsolutePath());
+        }
         Yaml yaml = new Yaml();
-        try (InputStream in = Files.newInputStream(Path.of(path))) {
+        try (InputStream in = Files.newInputStream(configPath)) {
             Map<String, Object> data = yaml.load(in);
             if (data == null) {
                 throw new IllegalStateException("config.yml 内容为空");
             }
             Config c = new Config();
-            c.appId = str(data.get("appId"));
-            c.clientSecret = str(data.get("clientSecret"));
+            c.appId = setting(data, "appId", "QQ_APP_ID");
+            c.clientSecret = setting(data, "clientSecret", "QQ_CLIENT_SECRET");
+            if (c.appId == null || c.appId.isBlank() || c.clientSecret == null || c.clientSecret.isBlank())
+                throw new IllegalStateException("请在 config.yml 或环境变量中填写 QQ AppID 和 AppSecret");
+            String openaiKey = setting(data, "openaiApiKey", "OPENAI_API_KEY");
+            c.openaiApiKey = openaiKey == null ? "" : openaiKey;
+            String ghToken = setting(data, "githubToken", "GITHUB_TOKEN");
+            c.githubToken = ghToken == null ? "" : ghToken;
             c.sandbox = Boolean.parseBoolean(str(data.getOrDefault("sandbox", "false")));
             c.logoUrl = str(data.getOrDefault("logoUrl",
                     "https://github.com/superwfox/minecraft-dev/blob/master/public/silver.png?raw=true"));
@@ -47,6 +61,15 @@ public class Config {
 
     private static String str(Object o) {
         return o == null ? null : String.valueOf(o);
+    }
+
+    private static String setting(Map<String, Object> data, String key, String environment) {
+        String value = System.getenv(environment);
+        if (value != null && !value.isBlank()) {
+            return value.trim();
+        }
+        String raw = str(data.get(key));
+        return raw == null ? null : raw.trim();
     }
 
     /** QQ 开放接口域名（正式 / 沙箱）。 */

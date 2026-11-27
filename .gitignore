@@ -3,3 +3,6 @@ dependency-reduced-pom.xml
 .i2ence
 reference
 .idea
+.DS_Store
+dist/
+deployment/config.yml
