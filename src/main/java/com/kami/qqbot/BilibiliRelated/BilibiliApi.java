@@ -39,8 +39,9 @@ import java.util.regex.Pattern;
 
 /** B 站视频/番剧链接、短链、主页资料及动态接口客户端，复用 JDK HTTP 与已有 Gson。 */
 public class BilibiliApi {
+    private static final Set<String> SHORT_HOSTS = Set.of("b23.tv", "bili2233.cn");
     private static final Pattern SHORT_LINK = Pattern.compile(
-            "(?i:https?)://(?i:b23\\.tv)/([A-Za-z0-9]{1,64})(?![A-Za-z0-9])");
+            "(?i:https?)://(?i:(b23\\.tv|bili2233\\.cn))/([A-Za-z0-9]{1,64})(?![A-Za-z0-9])");
     private static final Pattern DIRECT_VIDEO_LINK = Pattern.compile(
             "(?i:https?)://(?i:(?:www\\.|m\\.)?bilibili\\.com)/(?:s/)?video/(BV[A-Za-z0-9]{10}|av[1-9][0-9]{0,18})(?![A-Za-z0-9])(?:[/?#][^\\s<>()\"'\\]】），。！？]*)?");
     private static final Pattern DIRECT_BANGUMI_LINK = Pattern.compile(
@@ -370,7 +371,8 @@ public class BilibiliApi {
         Matcher shortM = SHORT_LINK.matcher(content);
         if (shortM.find() && shortM.start() < bestPos) {
             bestPos = shortM.start();
-            best = new ParsedLink(TargetKind.SHORT_URL, "https://b23.tv/" + shortM.group(1), 1);
+            String host = shortM.group(1).toLowerCase(Locale.ROOT);
+            best = new ParsedLink(TargetKind.SHORT_URL, "https://" + host + "/" + shortM.group(2), 1);
         }
         Matcher videoM = DIRECT_VIDEO_LINK.matcher(content);
         if (videoM.find() && videoM.start() < bestPos) {
@@ -473,7 +475,7 @@ public class BilibiliApi {
             return false;
         }
         String host = uri.getHost().toLowerCase(Locale.ROOT);
-        return "b23.tv".equals(host) || VIDEO_HOSTS.contains(host);
+        return SHORT_HOSTS.contains(host) || VIDEO_HOSTS.contains(host);
     }
 
     /** 封面及头像仅接受 B 站图片 CDN，统一使用 HTTPS。 */

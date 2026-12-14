@@ -2,7 +2,7 @@
 
 收到的群聊或私聊消息只要包含以下任一链接，就解析其中第一个对应链接并回复 QQ 原生 Markdown：
 
-- 视频/番剧短链：`https://b23.tv/...`（含 `https://b23.tv/ep...`、`ss...` 等短链或别名）
+- 视频/番剧短链：`https://b23.tv/...` / `https://bili2233.cn/...`（含 `ep...`、`ss...` 等短链或别名）
 - 视频直链：`https://www.bilibili.com/video/BV...` / `av...`（兼容 `m.bilibili.com`、`bilibili.com`，自动保留 `?p=` 分 P、剔除分享追踪参数）
 - 番剧/剧集直链：`https://www.bilibili.com/bangumi/play/ep...` / `ss...`（兼容 `m.bilibili.com`、`bilibili.com`）
 

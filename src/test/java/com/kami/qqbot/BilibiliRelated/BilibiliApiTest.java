@@ -40,6 +40,19 @@ class BilibiliApiTest {
         assertEquals(BilibiliApi.TargetKind.SHORT_URL, epShort.kind);
         assertEquals("https://b23.tv/ep7340797", epShort.value);
 
+        String biliHost = "bili2233.cn";
+        String newDomainShare = "【测试视频-哔哩哔哩】 https://" + biliHost + "/AbC1234";
+        assertTrue(BilibiliApi.containsVideoLink(newDomainShare));
+        BilibiliApi.ParsedLink newDomainShort = BilibiliApi.findFirstLink(newDomainShare);
+        assertNotNull(newDomainShort);
+        assertEquals(BilibiliApi.TargetKind.SHORT_URL, newDomainShort.kind);
+        assertEquals("https://" + biliHost + "/AbC1234", newDomainShort.value);
+
+        BilibiliApi.ParsedLink upperNewDomain = BilibiliApi.findFirstLink("https://" + biliHost.toUpperCase() + "/ep7340797");
+        assertNotNull(upperNewDomain);
+        assertEquals(BilibiliApi.TargetKind.SHORT_URL, upperNewDomain.kind);
+        assertEquals("https://" + biliHost + "/ep7340797", upperNewDomain.value);
+
         String directVideoShare = "【红警开局在对手家！捡了个大宝贝，三星天启直接一穿三了！】 "
                 + "https://www.bilibili.com/video/BV17VyyzEE52/?share_source=copy_web&vd_source=a07eb80ca2f39d20f70eb96c2e21fcc5";
         assertTrue(BilibiliApi.containsVideoLink(directVideoShare));

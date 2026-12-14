@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   ttdm &lt;玩家名&gt;   -> 最近一局 TDM 对局卡
  *   att &lt;玩家名&gt;    -> 最近一局 ATT 对局卡
  *   &lt;泰坦中文&gt;排行榜 -> 该泰坦命均/时长榜
- *   含 https://b23.tv/、bilibili.com/video/ 或 bangumi/play/ -> B 站视频/番剧封面、标题、UP 和统计
+ *   含 https://b23.tv/、bili2233.cn/、bilibili.com/video/ 或 bangumi/play/ -> B 站视频/番剧封面、标题、UP 和统计
  *   含 https://space.bilibili.com/ -> 头像、昵称、粉丝、投稿视频数和最新动态链接
  *   含 https://github.com/owner/repo -> GitHub 仓库卡片（昼夜模式、贡献者、Stars/Issues、Commit/Actions）
  * 群消息会 @ 发送者（单聊不 @）。
@@ -452,7 +452,7 @@ public class MessageHandler {
                 + "- `att 玩家名` — 最近一局 ATT 对局\n"
                 + "- `官网` — 常用站点导航\n"
                 + "- 发送图片 — 检测到 SynthID 水印时自动提醒\n"
-                + "- 分享 B 站视频/番剧链接（`b23.tv/...` / `bilibili.com/video/...` / `bangumi/play/...`）— 封面、标题、UP 与统计\n"
+                + "- 分享 B 站视频/番剧链接（`b23.tv/...` / `bili2233.cn/...` / `bilibili.com/video/...` / `bangumi/play/...`）— 封面、标题、UP 与统计\n"
                 + "- 分享 B 站主页链接（`https://space.bilibili.com/UID`）— 头像、粉丝、上传视频与最新动态\n"
                 + "- 分享 GitHub 仓库/主页链接（`https://github.com/owner[/repo]`）— 昼夜自适应仓库信息卡片\n"
                 + "- `泰坦排行榜` — 该泰坦命均 & 时长榜（「泰坦」替换为下列之一）：\n"
